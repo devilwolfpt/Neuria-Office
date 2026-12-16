@@ -29,6 +29,7 @@
 	let editing = $state<string | null>(null);
 	let guides = $state<{ x: number | null; y: number | null }>({ x: null, y: null });
 	let tab = $state<string | null>('shapes');
+	let mobileSlidesOpen = $state(false);
 	let q = $state('');
 	let newLayout = $state('blank');
 	let menu = $state(false);
@@ -344,34 +345,54 @@
 
 <svelte:window onkeydown={onkey} onpointermove={onmove} onpointerup={onup} bind:innerWidth={vw} bind:innerHeight={vh} />
 
-<div class="flex h-dvh flex-col bg-background text-foreground">
+<div class="slides-editor-root flex h-dvh flex-col bg-background text-foreground">
 	<!-- top bar -->
-	<header class="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4">
-		<a href="#/office/slides" class="flex items-center gap-2 rounded-lg p-1 hover:bg-accent" title="Voltar às apresentações" aria-label="Voltar às apresentações">
-			<img src={KINDS.slides.icon} alt="" class="size-8" />
-		</a>
-		<input class="min-w-0 flex-1 bg-transparent text-base font-medium outline-none" aria-label="Título" value={title} oninput={(e) => ontitle(e.currentTarget.value)} />
-		<span class="text-xs text-muted-foreground">{saved ? 'Guardado' : 'A guardar…'}</span>
-		<div class="flex items-center rounded-full border border-border bg-muted/40 px-1">
-			<button class={btn} title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled={!canUndo} class:opacity-40={!canUndo} onclick={undo}><Icon d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3" size={17} /></button>
-			<button class={btn} title="Refazer (Ctrl+Y)" aria-label="Refazer" disabled={!canRedo} class:opacity-40={!canRedo} onclick={redo}><Icon d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3" size={17} /></button>
-			<span class="mx-1 h-5 w-px bg-border"></span>
-			<button class={btn} title="Apresentar" aria-label="Apresentar" onclick={() => (presenting = true)}><Icon d="M6 4l14 8-14 8z" size={16} /></button>
+	<header class="slides-editor-header flex h-14 shrink-0 items-center gap-3 border-b border-border px-4">
+		<div class="slides-editor-title flex min-w-0 flex-1 items-center gap-3">
+			<a href="#/office/slides" class="flex items-center gap-2 rounded-lg p-1 hover:bg-accent" title="Voltar às apresentações" aria-label="Voltar às apresentações">
+				<img src={KINDS.slides.icon} alt="" class="size-8" />
+			</a>
+			<input class="min-w-0 flex-1 bg-transparent text-base font-medium outline-none" aria-label="Título" value={title} oninput={(e) => ontitle(e.currentTarget.value)} />
+			<button
+				class="mobile-slides-toggle"
+				type="button"
+				aria-controls="slide-strip-panel"
+				aria-expanded={mobileSlidesOpen}
+				onclick={() => (mobileSlidesOpen = !mobileSlidesOpen)}
+			>Diapositivos</button>
 		</div>
-		<button class="flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium text-black" style="background:{ACCENT}" onclick={onexport}>
-			Exportar .pptx <Icon d="M12 3v12M7 10l5 5 5-5M4 21h16" size={16} />
-		</button>
+		<div class="slides-editor-actions flex shrink-0 items-center gap-3">
+			<span class="text-xs text-muted-foreground">{saved ? 'Guardado' : 'A guardar…'}</span>
+			<div class="flex items-center rounded-full border border-border bg-muted/40 px-1">
+				<button class={btn} title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled={!canUndo} class:opacity-40={!canUndo} onclick={undo}><Icon d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3" size={17} /></button>
+				<button class={btn} title="Refazer (Ctrl+Y)" aria-label="Refazer" disabled={!canRedo} class:opacity-40={!canRedo} onclick={redo}><Icon d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3" size={17} /></button>
+				<span class="mx-1 h-5 w-px bg-border"></span>
+				<button class={btn} title="Apresentar" aria-label="Apresentar" onclick={() => (presenting = true)}><Icon d="M6 4l14 8-14 8z" size={16} /></button>
+			</div>
+			<button class="flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium text-black" style="background:{ACCENT}" onclick={onexport}>
+				Exportar .pptx <Icon d="M12 3v12M7 10l5 5 5-5M4 21h16" size={16} />
+			</button>
+		</div>
 	</header>
 
-	<div class="flex min-h-0 flex-1">
+	<div class="slides-editor-content flex min-h-0 flex-1">
 		<!-- slide strip -->
-		<div class="flex w-[212px] shrink-0 flex-col border-r border-border">
+		<aside
+			id="slide-strip-panel"
+			class="slide-strip flex w-[212px] shrink-0 flex-col border-r border-border"
+			class:mobile-open={mobileSlidesOpen}
+			inert={vw <= 640 && !mobileSlidesOpen}
+		>
+			<div class="mobile-strip-heading">
+				<strong>Diapositivos</strong>
+				<button type="button" onclick={() => (mobileSlidesOpen = false)}>Fechar</button>
+			</div>
 			<div class="min-h-0 flex-1 space-y-3 overflow-auto p-3">
 				{#each deck.slides as s, i (i)}
 					<!-- svelte-ignore a11y_no_static_element_interactions -->
 					<div class="flex gap-2" draggable="true" ondragstart={() => (dragFrom = i)} ondragover={(e) => e.preventDefault()} ondrop={() => moveSlide(dragFrom, i)}>
 						<span class="w-3 pt-1 text-[11px] text-muted-foreground">{i + 1}</span>
-						<button class="overflow-hidden rounded-md border-2 {i === cur ? '' : 'border-border'}" style={i === cur ? `border-color:${ACCENT}` : ''} aria-label="Diapositivo {i + 1}" onclick={() => ((cur = i), (sel = null), (editing = null))}>
+						<button class="overflow-hidden rounded-md border-2 {i === cur ? '' : 'border-border'}" style={i === cur ? `border-color:${ACCENT}` : ''} aria-label="Diapositivo {i + 1}" onclick={() => ((cur = i), (sel = null), (editing = null), (mobileSlidesOpen = false))}>
 							<SlideView slide={s} scale={0.16} />
 						</button>
 					</div>
@@ -380,7 +401,7 @@
 			<button class="flex flex-col items-center gap-1 border-t border-border py-3 text-xs hover:bg-accent" onclick={addSlide}>
 				<Icon d="M12 5v14M5 12h14" size={18} /> Novo diapositivo
 			</button>
-		</div>
+		</aside>
 
 		<!-- stage -->
 		<div class="flex min-w-0 flex-1 flex-col bg-muted/60">
@@ -432,6 +453,7 @@
 									{#if selEl.geom !== 'line'}
 										<label class="flex items-center gap-1 px-1 text-xs text-muted-foreground" title="Preenchimento">Cor <input type="color" class="size-7 cursor-pointer border-0 bg-transparent p-0" value={toHex(selEl.fill || 'FFFFFF')} oninput={(e) => selEl.type === 'rect' && (selEl.fill = fromHex(e.currentTarget.value))} onchange={commit} /></label>
 									{/if}
+
 									<label class="flex items-center gap-1 px-1 text-xs text-muted-foreground" title="Contorno">Linha <input type="color" class="size-7 cursor-pointer border-0 bg-transparent p-0" value={toHex(selEl.stroke ?? selEl.fill ?? '000000')} oninput={(e) => selEl.type === 'rect' && (selEl.stroke = fromHex(e.currentTarget.value))} onchange={commit} /></label>
 									<input type="number" min="0" max="30" class="h-8 w-14 rounded-md border border-border bg-transparent px-1 text-sm" aria-label="Espessura do contorno" value={selEl.strokeW ?? 2} onchange={(e) => selEl.type === 'rect' && ((selEl.strokeW = Number(e.currentTarget.value)), commit())} />
 									{#if selEl.geom !== 'line'}
@@ -440,6 +462,8 @@
 										<button class="{btn} {selEl.dash ? on : ''}" aria-label="Tracejado" onclick={() => selEl.type === 'rect' && ((selEl.dash = !selEl.dash), commit())}>┅</button>
 										<button class={btn} aria-label="Seta" onclick={() => selEl.type === 'rect' && ((selEl.arrow = selEl.arrow === 'none' || !selEl.arrow ? 'end' : selEl.arrow === 'end' ? 'both' : 'none'), commit())}>→</button>
 									{/if}
+
+
 								{:else if selEl.type === 'img'}
 									<button class="h-8 rounded-md px-2 text-sm hover:bg-accent" onclick={() => ((uploadTarget = selEl!.id), fileInput?.click())}>Substituir</button>
 									<select class="h-8 rounded-md bg-transparent px-1 text-sm" aria-label="Forma da moldura" value={selEl.geom ?? 'rect'} onchange={(e) => selEl.type === 'img' && ((selEl.geom = e.currentTarget.value), commit())}>
@@ -513,7 +537,11 @@
 				applyLabel="Aplicar à apresentação"
 			/>
 		{:else if tab}
-			<aside class="flex w-80 shrink-0 flex-col overflow-auto border-l border-border p-4">
+			<aside class="tool-panel flex w-80 shrink-0 flex-col overflow-auto border-l border-border p-4">
+				<div class="mobile-tool-panel-heading">
+					<strong>{TABS.find((item) => item.id === tab)?.label}</strong>
+					<button type="button" onclick={() => (tab = null)}>Fechar</button>
+				</div>
 				{#if tab === 'shapes'}
 					<input class="mb-4 border-b border-border bg-transparent pb-2 text-sm outline-none" placeholder="Pesquisar elementos…" bind:value={q} />
 					<h3 class="mb-2 text-xs font-medium text-muted-foreground uppercase">Formas básicas</h3>
@@ -604,7 +632,7 @@
 		{/if}
 
 		<!-- rail -->
-		<nav class="flex w-[76px] shrink-0 flex-col items-center gap-1 overflow-auto border-l border-border py-3" aria-label="Ferramentas">
+		<nav class="tool-rail flex w-[76px] shrink-0 flex-col items-center gap-1 overflow-auto border-l border-border py-3" aria-label="Ferramentas">
 			{#each TABS as t (t.id)}
 				<button class="flex w-16 flex-col items-center gap-1 rounded-xl py-2 text-[11px] {tab === t.id ? 'bg-accent font-medium' : 'text-muted-foreground hover:bg-accent/60'}" style={tab === t.id ? `color:${ACCENT}` : ''} onclick={() => (tab = tab === t.id ? null : t.id)}>
 					<Icon d={t.d} size={20} />{t.label}
@@ -637,3 +665,96 @@
 		<p class="absolute bottom-3 text-xs text-white/50">{cur + 1}/{deck.slides.length} · setas ou clique para navegar · Esc para sair</p>
 	</div>
 {/if}
+
+<style>
+	@media (max-width: 480px) {
+		.slides-editor-header {
+			height: auto;
+			min-height: 3.5rem;
+			align-items: stretch;
+			flex-direction: column;
+			gap: 0.35rem;
+			padding: 0.45rem 0.65rem;
+		}
+		.slides-editor-title { min-height: 2.25rem; gap: 0.5rem; }
+		.slides-editor-actions { min-width: 0; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; }
+		.slides-editor-actions > span { margin-right: auto; white-space: nowrap; }
+		.slides-editor-actions > div, .slides-editor-actions > button { flex: none; }
+		.slides-editor-actions > button { white-space: nowrap; padding-inline: 0.65rem; }
+	}
+	.mobile-slides-toggle, .mobile-strip-heading, .mobile-tool-panel-heading { display: none; }
+	@media (max-width: 640px) {
+		.slides-editor-root { width: 100%; min-width: 0; overflow: hidden; }
+		.slides-editor-content { position: relative; min-width: 0; overflow: hidden; }
+		.mobile-slides-toggle {
+			display: inline-flex;
+			flex: none;
+			align-items: center;
+			border: 1px solid var(--border);
+			border-radius: 0.55rem;
+			background: var(--background);
+			padding: 0.35rem 0.55rem;
+			color: var(--foreground);
+			font-size: 0.7rem;
+			white-space: nowrap;
+		}
+		.slide-strip {
+			position: absolute;
+			inset: 0 auto 0 0;
+			z-index: 30;
+			width: min(212px, calc(100% - 76px));
+			max-width: calc(100vw - 76px);
+			border-right: 1px solid var(--border);
+			background: var(--background);
+			box-shadow: 16px 0 36px rgba(0,0,0,.24);
+			transform: translateX(-105%);
+			visibility: hidden;
+			pointer-events: none;
+			transition: transform .18s ease, opacity .18s ease;
+			opacity: 0;
+		}
+		.slide-strip.mobile-open {
+			transform: translateX(0);
+			visibility: visible;
+			pointer-events: auto;
+			opacity: 1;
+		}
+		.mobile-strip-heading, .mobile-tool-panel-heading {
+			display: flex;
+			flex: none;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.5rem;
+			border-bottom: 1px solid var(--border);
+			padding: 0.65rem 0.75rem;
+			font-size: 0.78rem;
+		}
+		.mobile-strip-heading button, .mobile-tool-panel-heading button {
+			border: 1px solid var(--border);
+			border-radius: 0.45rem;
+			background: var(--background);
+			padding: 0.3rem 0.5rem;
+			font-size: 0.68rem;
+		}
+		.tool-panel {
+			position: absolute;
+			inset: 0 76px 0 auto;
+			z-index: 20;
+			width: min(320px, calc(100% - 76px));
+			max-width: calc(100vw - 76px);
+			border: 1px solid var(--border);
+			background: var(--background);
+			box-shadow: 0 12px 32px rgba(0,0,0,.22);
+			padding: 0;
+		}
+		.tool-panel > :not(.mobile-tool-panel-heading) {
+			margin-left: 1rem;
+			margin-right: 1rem;
+		}
+		.tool-panel > .mobile-tool-panel-heading { margin: 0; }
+		.tool-rail { z-index: 10; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.slide-strip { transition: none; }
+	}
+</style>

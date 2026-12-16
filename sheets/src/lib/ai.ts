@@ -36,6 +36,7 @@ export async function* streamChat(model: string, messages: ChatMsg[], signal?: A
 		const body = await res.json().catch(() => null);
 		throw new Error(body?.error?.message ?? `O modelo respondeu com o erro ${res.status}`);
 	}
+
 	const reader = res.body.getReader();
 	const dec = new TextDecoder();
 	let buf = '';
@@ -60,6 +61,32 @@ export async function* streamChat(model: string, messages: ChatMsg[], signal?: A
 			} catch {}
 		}
 	}
+}
+
+
+export interface CopilotResponse {
+	type: 'done' | 'error';
+	text?: string;
+	error?: string;
+	conversationId?: string;
+}
+
+export async function copilotChat(
+	message: string,
+	conversationId?: string,
+	signal?: AbortSignal
+): Promise<CopilotResponse> {
+	const res = await fetch('https://area-way-search.netlify.app/api/office-copilot', {
+		method: 'POST',
+		signal,
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ message, ...(conversationId ? { conversationId } : {}) })
+	});
+	const body = await res.json().catch(() => null);
+	if (!res.ok) throw new Error(body?.error || `Nao foi possivel ligar ao Copilot (${res.status})`);
+	if (!body || (body.type !== 'done' && body.type !== 'error')) throw new Error('O Copilot respondeu num formato inesperado.');
+	if (body.type === 'error') throw new Error(body.error || 'O Copilot encontrou um erro.');
+	return body as CopilotResponse;
 }
 
 export const stripThinking = (s: string) => s.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();

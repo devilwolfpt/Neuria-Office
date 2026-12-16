@@ -111,23 +111,28 @@
 	{:else if file}
 		{#key file.id}
 			<div class="flex h-dvh flex-col bg-background text-foreground">
-				<header class="flex items-center gap-3 border-b border-border bg-card/60 px-4 py-2 backdrop-blur-md">
-					<a href="#/" aria-label="Voltar" class="rounded-lg p-1.5 hover:bg-accent"><ArrowLeft class="size-4" /></a>
-					<img src={meta.icon} alt="" class="size-7 object-contain" />
-					<input class="min-w-0 flex-1 bg-transparent text-base font-medium outline-none" aria-label="Título" value={title} oninput={(e) => setTitle(e.currentTarget.value)} />
-					<span class="text-xs text-muted-foreground">{saved ? 'Guardado' : 'A guardar…'}</span>
-					<button class="rounded-lg border border-border px-3 py-1 text-sm hover:bg-accent" onclick={exportFile}>Exportar .{meta.ext}</button>
-					<a href={getChatUrl()} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1 text-sm hover:bg-accent">
-						<MessageSquare class="size-3.5" /> Chat IA
-					</a>
-					<button class="rounded-lg p-1.5 hover:bg-accent" aria-label="Alternar tema" onclick={() => applyTheme(!dark)}>
-						{#if dark}<Sun class="size-4" />{:else}<Moon class="size-4" />{/if}
-					</button>
+				<header class="editor-shell-header flex items-center gap-3 border-b border-border bg-card/60 px-4 py-2 backdrop-blur-md">
+					<div class="editor-title-group flex min-w-0 flex-1 items-center gap-3">
+						<a href="#/" aria-label="Voltar" class="rounded-lg p-1.5 hover:bg-accent"><ArrowLeft class="size-4" /></a>
+						<img src={meta.icon} alt="" class="size-7 object-contain" />
+						<input class="min-w-0 flex-1 bg-transparent text-base font-medium outline-none" aria-label="Título" value={title} oninput={(e) => setTitle(e.currentTarget.value)} />
+					</div>
+					<div class="editor-header-actions flex shrink-0 items-center gap-3">
+						<span class="text-xs text-muted-foreground">{saved ? 'Guardado' : 'A guardar…'}</span>
+						<button class="rounded-lg border border-border px-3 py-1 text-sm hover:bg-accent" onclick={exportFile}>Exportar .{meta.ext}</button>
+						<a href={getChatUrl()} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1 text-sm hover:bg-accent">
+							<MessageSquare class="size-3.5" /> Chat IA
+						</a>
+						<button class="rounded-lg p-1.5 hover:bg-accent" aria-label="Alternar tema" onclick={() => applyTheme(!dark)}>
+							{#if dark}<Sun class="size-4" />{:else}<Moon class="size-4" />{/if}
+						</button>
+					</div>
 				</header>
 				<SheetEditor content={file.content as never} onchange={setContent} />
 			</div>
 		{/key}
 	{/if}
+
 {:else}
 	<div class="min-h-dvh bg-background text-foreground">
 		<header class="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
@@ -184,6 +189,25 @@
 					{/each}
 				</ul>
 			{/if}
+
+
 		</main>
 	</div>
 {/if}
+
+<style>
+	@media (max-width: 480px) {
+		.editor-shell-header {
+			align-items: stretch;
+			flex-direction: column;
+			gap: 0.35rem;
+			padding: 0.45rem 0.65rem;
+		}
+		.editor-title-group { min-height: 2.25rem; gap: 0.5rem; }
+		.editor-header-actions { min-width: 0; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; }
+		.editor-header-actions > span { margin-right: auto; white-space: nowrap; }
+		.editor-header-actions > a, .editor-header-actions > button { flex: none; white-space: nowrap; }
+		.editor-header-actions > a { padding-inline: 0.55rem; }
+		.editor-header-actions > button:not([aria-label]) { padding-inline: 0.55rem; }
+	}
+</style>

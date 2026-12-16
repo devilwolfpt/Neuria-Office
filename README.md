@@ -10,6 +10,17 @@ Repositório dos editores web da Neuria:
 Cada aplicação tem o seu próprio `package.json` e pode ser executada
 independentemente.
 
+## Assistente Copilot
+
+Os editores usam o Copilot online do Area Way por predefinição, sem descarregar
+um modelo nem iniciar a ponte local. O texto pedido e o contexto do documento
+enviado ao assistente são processados pelo serviço do Bing através do endpoint
+público do Area Way. Esta integração usa um fluxo não oficial e pode estar
+sujeita a alterações, indisponibilidade ou limites impostos pelo fornecedor.
+
+Os modelos locais e ficheiros GGUF continuam disponíveis em «Outros modelos»;
+essa opção pode exigir a ponte local e a instalação de um motor/modelo.
+
 ## Desenvolvimento
 
 Exemplo para iniciar o editor de documentos:
